@@ -1,0 +1,9 @@
+{
+  "root": "../runs/intake-01",
+  "public": "../inputs/my-project",
+  "max_turns": 12,
+  "agent": {
+    "command": ["python", "-m", "maworkflow.team.adapters.claude"],
+    "config": { "permission_mode": "acceptEdits" }
+  }
+}

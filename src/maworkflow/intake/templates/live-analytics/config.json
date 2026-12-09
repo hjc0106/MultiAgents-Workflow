@@ -1,0 +1,15 @@
+{
+  "root": "../runs/REPLACE-01",
+  "public": "../inputs/replace",
+  "task": "REPLACE: 用一到两段话写清交付物是什么、输入在 /public 里是什么、验收看什么、以什么形式交付。",
+  "wall_seconds": 3600,
+  "runtime": "local",
+  "skills": "roles",
+  "tools": "tools",
+  "phase_instructions": "phase.json",
+  "domain_model": false,
+  "agent": {
+    "command": ["python", "-m", "maworkflow.team.adapters.claude"],
+    "config": { "permission_mode": "acceptEdits" }
+  }
+}

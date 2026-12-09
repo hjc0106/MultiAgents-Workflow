@@ -1,0 +1,12 @@
+{
+  "manager:intake": "读 /manager-skill/SKILL.md 与原始输入。\n把每一条要求映射成一条可执行、可观察、可证伪的验收条目;标注来源引用、检查方法和证据类型。\n提交前对照原始输入自查:有没有漏掉的、被弱化的、被替换的交付物、数值、禁令和验收条件。\n用 checklist_tool.py 提交清单。Engineer 与 Researcher 在此期间并行工作。",
+  "manager:work": "维护需求与分工。\n检查 /coordination/requirement-receipt.json;若被拒绝,修正后重新提交。\n执行结论可以保持未验证,未决问题不必全部关闭。",
+  "manager:manager_review": "拿冻结的候选、Engineer 的修复记录和 Researcher 的发现,逐条对照已接受的清单。\n核对候选版本、清单版本和证据版本是否一致;如果 Engineer 没有报告当前清单版本,视其自检覆盖为未确认。\n列出未检查或未报告的条目;不要从沉默推断通过。\n把实际输入值与原始来源逐项比对。任何替换都要核对 baseline 结果、失败或不兼容的证据,以及替换理由。\n把\"输入一致性\"和\"实际效果\"分开记录,并标出未验证的检查。\n实质性问题必须用有实验支持改动和独立复测来关闭,不能靠汇报关闭。",
+  "manager:meeting": "主持决策:返回 decision=engineer/researcher 并在 messages 中向对应角色提问,或 decision=continue 并给出可选 dispatch [{role,instruction}],或 decision=finish 并给出 status 和被审的 candidate_digest。\n不得认证未验证的条件。\n只要预算内还存在可行的、能区分不同解释的测试,就继续。\n否则记录已尝试的测试、阻塞点和未满足的条件。",
+  "engineer:work": "从原始输入在 /workspace/output 实现。\n不要等清单再开工。\n提供执行入口、可复现的环境说明和证据。",
+  "engineer:self_test": "生成阶段已结束。\n读 /coordination/requirement-checklist.md 及其版本(见 /coordination/requirement-handoff.json),对照实现逐条检查,能修的就修。\n报告实际使用的输入和数值;替换项附 baseline 检查结果、失败或不兼容证据与理由。\n在返回 JSON 的 requirement_version 字段里写明你依据的清单版本,并报告已检查项、未检查项、发现和证据。\n不要声称没跑过的检查。",
+  "engineer:repair": "针对 Researcher 对 /candidate 的发现和证据做一次修复。\n跑能区分不同解释的测试,依据观察更新可变工件,并重跑受影响的检查。\n受阻或无法定论的发现保持未解决,并附证据。\n使用 /coordination/requirement-checklist.md 做自检;版本见 /coordination/requirement-handoff.json,并在 requirement_version 中返回。\n不要声称没跑过的检查。",
+  "researcher:work": "从原始输入独立推导测试,不要复述 Engineer 的思路。\n覆盖初始条件、过程、最终结果,以及边界与失败路径。",
+  "researcher:review": "对冻结的 /candidate 做独立测试,对照原始输入,包括外观、行为、过程和最终状态。\n把输入一致性和观察到的效果分开记录,证据绑定 candidate_digest。\n把需求冲突报告给 Manager。\n遇到实质歧义或差异,写出互相竞争的解释并设计一个能区分它们的测试,用原始输入或独立观察执行。\n尽可能执行,并把证据和给 Engineer 的修改建议通过 messages/attachments 发给 Manager。\n未解决的实质发现保持 failed,并附已尝试的测试和阻塞点。",
+  "researcher:retest": "针对新 /candidate 复测受影响的发现,证据绑定新的 candidate_digest。\n重跑区分性测试,以及原先失败的检查对 baseline 的对照。\n只汇报不修复,不足以关闭一个实现层面的差异。"
+}

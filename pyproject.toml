@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multiagents-workflow"
+version = "0.1.0"
+description = "Domain-agnostic multi-agent collaboration workflow with PM requirement intake, invariant-protected skills, and a local Web workbench."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["pydantic>=2.7,<3"]
+
+[project.urls]
+Repository = "https://github.com/hjc0106/MultiAgents-Workflow"
+
+[project.optional-dependencies]
+constraints = ["z3-solver>=4.12,<5"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"maworkflow" = [
+    "intake/templates/**/*",
+    "intake/templates/**/*.json",
+    "ui/static/**/*",
+]
+
+[project.scripts]
+maw = "maworkflow.team.cli:main"
+maw-intake = "maworkflow.intake.cli:main"
+maw-ui = "maworkflow.ui.server:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

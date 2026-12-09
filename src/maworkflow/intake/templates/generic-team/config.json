@@ -1,0 +1,14 @@
+{
+  "root": "../runs/my-project-01",
+  "public": "../inputs/my-project",
+  "task": "REPLACE: 用一到两段话写清交付物是什么、输入在 /public 里是什么、验收看什么、以什么形式交付。这段话会原样进入三个角色的上下文。",
+  "wall_seconds": 3600,
+  "runtime": "local",
+  "skills": "roles",
+  "phase_instructions": "phase.json",
+  "domain_model": false,
+  "agent": {
+    "command": ["python", "-m", "maworkflow.team.adapters.claude"],
+    "config": { "permission_mode": "acceptEdits" }
+  }
+}

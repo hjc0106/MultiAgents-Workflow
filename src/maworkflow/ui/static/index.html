@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MultiAgents-Workflow 多智能体可视化工作台</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --lock-bg: #f8fafc;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+    }
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .stepper {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .step-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all .15s;
+    }
+    .step-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .step-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    main {
+      max-width: 1180px;
+      margin: 22px auto 48px;
+      padding: 0 20px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    h2 { margin: 0 0 6px; font-size: 19px; }
+    h3 { margin: 0 0 10px; font-size: 15px; }
+    .subtitle { color: var(--muted); font-size: 13.5px; margin: 0 0 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .split { display: grid; grid-template-columns: 1fr 310px; gap: 18px; align-items: start; }
+    @media (max-width: 860px) {
+      .grid-2, .grid-3, .split { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    textarea { resize: vertical; min-height: 74px; }
+    .field { margin-bottom: 14px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn-danger { background: var(--red-soft); border-color: #fecaca; color: var(--red); }
+    .btn-sm { padding: 5px 10px; font-size: 12.5px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .spacer { flex: 1; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-green { background: var(--green-soft); color: var(--green); }
+    .badge-red { background: var(--red-soft); color: var(--red); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-blue { background: var(--primary-soft); color: var(--primary); }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+    .adapter-card {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .adapter-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      margin-bottom: 14px;
+      border: 1px solid transparent;
+    }
+    .alert-info { background: var(--primary-soft); border-color: #bfdbfe; color: #1e40af; }
+    .alert-success { background: var(--green-soft); border-color: #bbf7d0; color: #166534; }
+    .alert-error { background: var(--red-soft); border-color: #fecaca; color: #991b1b; }
+    .alert-amber { background: var(--amber-soft); border-color: #fde68a; color: #92400e; }
+
+    /* Chat */
+    .chat-box {
+      max-height: 440px;
+      overflow-y: auto;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    .msg {
+      margin-bottom: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      white-space: pre-wrap;
+    }
+    .msg-user {
+      background: var(--primary);
+      color: #fff;
+      margin-left: 48px;
+    }
+    .msg-pm {
+      background: #fff;
+      border: 1px solid var(--border);
+      margin-right: 36px;
+    }
+    .msg-system {
+      background: var(--red-soft);
+      border: 1px solid #fecaca;
+      color: var(--red);
+    }
+    .msg-meta {
+      font-size: 11.5px;
+      opacity: 0.75;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .question-box {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .dim-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+    }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
+    .tab {
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      background: none;
+      border-top: 0; border-left: 0; border-right: 0;
+    }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .list-item {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: flex-start;
+    }
+    .list-item input { flex: 1; }
+    .lock-box {
+      background: var(--lock-bg);
+      border: 1px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .lock-box pre, .code-box {
+      margin: 8px 0 0;
+      padding: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Stage bar */
+    .stages { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+    .stage-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+    .stage-pill.current { background: var(--primary); color: #fff; }
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>MultiAgents-Workflow</span>
+      <span class="brand-badge">可视化工作台</span>
+    </div>
+    <nav class="stepper">
+      <button class="step-btn active" data-step="1" onclick="goStep(1)">1. API 配置</button>
+      <button class="step-btn" data-step="2" onclick="goStep(2)">2. 需求访谈</button>
+      <button class="step-btn" data-step="3" onclick="goStep(3)">3. Skill 审查</button>
+      <button class="step-btn" data-step="4" onclick="goStep(4)">4. 运行与验收</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ==================== STEP 1: API CONFIG ==================== -->
+    <section id="step-1" class="panel active">
+      <div class="card">
+        <h2>第 1 步：配置 AI 模型与适配器</h2>
+        <p class="subtitle">选择本地已安装的 Coding Agent CLI，填好 API Key（如果本机已登录 Claude/Codex 则可留空），点击「一键测试连通性」确认无误即可。</p>
+
+        <div class="grid-2" style="margin-bottom: 16px;">
+          <div class="adapter-card" id="card-claude" onclick="selectAdapter('claude')">
+            <div class="row">
+              <strong>Claude Code 适配器</strong>
+              <span class="spacer"></span>
+              <span id="env-claude-badge" class="badge badge-gray">检测中...</span>
+            </div>
+            <div class="hint" id="env-claude-path">复用本地 <code>claude</code> CLI，支持 Anthropic API Key 或自定义代理 Base URL。</div>
+          </div>
+          <div class="adapter-card" id="card-codex" onclick="selectAdapter('codex')">
+            <div class="row">
+              <strong>Codex 适配器</strong>
+              <span class="spacer"></span>
+              <span id="env-codex-badge" class="badge badge-gray">检测中...</span>
+            </div>
+            <div class="hint" id="env-codex-path">复用本地 <code>codex</code> CLI，支持 OpenAI API Key 或本地登录凭证。</div>
+          </div>
+        </div>
+
+        <div id="form-claude">
+          <div class="grid-2">
+            <div class="field">
+              <label>API Key（ANTHROPIC_API_KEY，可选）</label>
+              <input type="password" id="claude-api-key" placeholder="留空则使用系统环境变量或本机登录态" />
+              <div class="hint" id="claude-key-hint"></div>
+            </div>
+            <div class="field">
+              <label>代理地址 Base URL（ANTHROPIC_BASE_URL，可选）</label>
+              <input type="text" id="claude-base-url" placeholder="例如 https://api.anthropic.com 或中转地址" />
+            </div>
+            <div class="field">
+              <label>模型名称（可选，留空用默认模型）</label>
+              <input type="text" id="claude-model" placeholder="例如 claude-sonnet-4-5" />
+            </div>
+            <div class="field">
+              <label>访谈阶段权限模式</label>
+              <select id="claude-perm">
+                <option value="acceptEdits">acceptEdits（推荐：自动允许读写规格文件）</option>
+                <option value="bypassPermissions">bypassPermissions（全自动无人值守）</option>
+                <option value="default">default（默认）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>CLI 命令路径</label>
+              <input type="text" id="claude-exe" value="claude" />
+            </div>
+            <div class="field">
+              <label>单次调用预算上限 USD（可选）</label>
+              <input type="text" id="claude-budget" placeholder="例如 5（留空不限制）" />
+            </div>
+          </div>
+        </div>
+
+        <div id="form-codex" style="display:none;">
+          <div class="grid-2">
+            <div class="field">
+              <label>API Key（OPENAI_API_KEY，可选）</label>
+              <input type="password" id="codex-api-key" placeholder="留空则使用系统环境变量或本地 auth.json" />
+              <div class="hint" id="codex-key-hint"></div>
+            </div>
+            <div class="field">
+              <label>代理地址 Base URL（OPENAI_BASE_URL，可选）</label>
+              <input type="text" id="codex-base-url" placeholder="例如 https://api.openai.com/v1" />
+            </div>
+            <div class="field">
+              <label>模型名称</label>
+              <input type="text" id="codex-model" value="gpt-5.4" />
+            </div>
+            <div class="field">
+              <label>推理强度（reasoning_effort）</label>
+              <select id="codex-effort">
+                <option value="low">low</option>
+                <option value="medium" selected>medium（推荐）</option>
+                <option value="high">high</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>CLI 命令路径</label>
+              <input type="text" id="codex-exe" value="codex" />
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top: 8px;">
+          <button class="btn btn-primary" onclick="saveProfileUI()">保存配置</button>
+          <button class="btn" id="btn-test-conn" onclick="testConnectionUI()">一键测试连通性</button>
+          <span class="spacer"></span>
+          <button class="btn btn-success" onclick="goStep(2)">下一步：进入需求访谈 →</button>
+        </div>
+
+        <div id="conn-result" style="margin-top: 14px;"></div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: INTERVIEW ==================== -->
+    <section id="step-2" class="panel">
+      <div class="split">
+        <div>
+          <div class="card">
+            <div class="row" style="margin-bottom: 8px;">
+              <h2>第 2 步：跟产品经理（PM）对话说清需求</h2>
+              <span class="spacer"></span>
+              <span id="iv-state-badge" class="badge badge-gray">未开始</span>
+            </div>
+            <p class="subtitle">你只需要用大白话告诉 PM 想做什么，并上传或指定输入数据目录。PM 会自动检查数据文件并分轮追问，把模糊想法转成三角色可执行的严格规格。</p>
+
+            <div id="iv-setup">
+              <div class="grid-2">
+                <div class="field">
+                  <label>业务场景预设</label>
+                  <select id="iv-preset"></select>
+                </div>
+                <div class="field">
+                  <label>生成的团队包名称</label>
+                  <input type="text" id="iv-pkg-name" placeholder="例如 live-conversion-v1" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label>输入数据目录（对应运行时 <code>/public</code>）</label>
+                <div class="row">
+                  <input type="text" id="iv-public" style="flex:1;" />
+                  <input type="file" id="iv-file-upload" style="display:none;" multiple onchange="uploadInputFiles(this.files)" />
+                  <button class="btn btn-sm" onclick="document.getElementById('iv-file-upload').click()">上传数据文件</button>
+                  <button class="btn btn-sm" onclick="refreshInputFiles()">刷新列表</button>
+                </div>
+                <div id="iv-file-list" class="row" style="margin-top: 8px;"></div>
+              </div>
+
+              <div class="field">
+                <div class="row" style="margin-bottom: 5px;">
+                  <label style="margin:0;">用大白话描述你的需求（可选，但填了会让访谈更快）</label>
+                  <span class="spacer"></span>
+                  <button class="btn btn-sm" onclick="fillLiveExample()">填入「直播转化分析」示例</button>
+                </div>
+                <textarea id="iv-goal" rows="3" placeholder="例如：我想对直播间用户事件数据做转化分析，输出一份带 SQL 的报告和可重跑脚本，排除机器人账号，转化窗口 24 小时..."></textarea>
+              </div>
+
+              <div class="row">
+                <button class="btn btn-primary" id="btn-start-iv" onclick="startInterview()">开始与 PM 对话</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="iv-chat-card" style="display:none;">
+            <div class="row" style="margin-bottom: 10px;">
+              <h3>访谈对话记录</h3>
+              <span class="spacer"></span>
+              <span id="iv-turn-info" class="hint"></span>
+              <button class="btn btn-sm btn-danger" onclick="stopInterview()">中止访谈</button>
+            </div>
+            <div id="iv-messages" class="chat-box"></div>
+            <div id="iv-thinking" class="alert alert-info" style="display:none;">
+              PM 正在阅读数据与思考下一轮问题，请稍候...
+            </div>
+            <div id="iv-answer-area" style="display:none;"></div>
+            <div id="iv-ready-banner" class="alert alert-success" style="display:none;">
+              <strong>访谈已完成！团队包已自动生成并通过不变量校验。</strong>
+              <div class="row" style="margin-top: 10px;">
+                <button class="btn btn-success" onclick="openGeneratedPackage()">进入第 3 步：可视化审查 Skill →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside>
+          <div class="card">
+            <h3>需求完整度（6 维度）</h3>
+            <p class="hint" style="margin-bottom: 12px;">PM 会逐步把以下 6 项问清楚，防止团队跑偏或偷懒作弊。</p>
+            <div id="iv-progress"></div>
+          </div>
+          <div class="card">
+            <h3>新手沟通小贴士</h3>
+            <ul style="padding-left: 18px; margin: 0; font-size: 13px; color: var(--muted);">
+              <li>不需要懂代码，直接说<strong>你最后想拿到什么</strong>、<strong>什么结果你会拒收</strong>。</li>
+              <li>不确定的技术细节（比如用 DuckDB 还是 SQLite）可以直接回复<strong>「默认」</strong>。</li>
+              <li>如果上传了样本 CSV，PM 会自己读表头和字段来核对口径。</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: SKILL REVIEW ==================== -->
+    <section id="step-3" class="panel">
+      <div class="card">
+        <div class="row" style="margin-bottom: 10px;">
+          <h2>第 3 步：可视化审查 Skill 与防线</h2>
+          <span class="spacer"></span>
+          <select id="pkg-selector" style="width: 300px;" onchange="loadSelectedPackage()"></select>
+          <button class="btn btn-sm" onclick="refreshPackages()">刷新列表</button>
+        </div>
+        <div class="alert alert-info" style="margin-bottom: 0;">
+          <strong>小白审查只需看三点：</strong>
+          ① 各角色的 <code>可执行检查项</code> 是不是具体动作（而非空话）；
+          ② <code>不允许的取巧</code> 有没有覆盖你最担心的造假方式；
+          ③ 标有 <strong>🔒 系统锁死的不变量</strong> 是底层防线，无法被削弱，你无需修改。
+        </div>
+      </div>
+
+      <div id="review-empty" class="card">
+        <p class="subtitle" style="margin:0;">暂无可审查的团队包。请先在第 2 步完成一次需求访谈，或从上方下拉框选择已有团队包。</p>
+      </div>
+
+      <div id="review-body" style="display:none;">
+        <div class="card">
+          <div class="row" style="margin-bottom: 14px;">
+            <div>
+              <strong id="rev-pkg-name" style="font-size: 16px;"></strong>
+              <span id="rev-preset-badge" class="badge badge-blue" style="margin-left: 8px;"></span>
+              <span id="rev-inv-badge" class="badge badge-green" style="margin-left: 6px;"></span>
+            </div>
+            <span class="spacer"></span>
+            <button class="btn btn-primary" onclick="savePackageReview()">保存修改并重新渲染 Skill</button>
+            <button class="btn btn-success" onclick="goRunWithPackage()">确认无误，去运行 →</button>
+          </div>
+          <div id="rev-inv-errors"></div>
+
+          <div class="tabs">
+            <button class="tab active" data-tab="global" onclick="switchReviewTab('global')">全局业务规格</button>
+            <button class="tab" data-tab="manager" onclick="switchReviewTab('manager')">Manager（验收主管）</button>
+            <button class="tab" data-tab="engineer" onclick="switchReviewTab('engineer')">Engineer（实现工程师）</button>
+            <button class="tab" data-tab="researcher" onclick="switchReviewTab('researcher')">Researcher（独立验证员）</button>
+            <button class="tab" data-tab="tools" onclick="switchReviewTab('tools')">自动检查工具 (/tools)</button>
+          </div>
+
+          <div id="tab-global">
+            <div class="grid-2">
+              <div class="field">
+                <label>任务总述（task）</label>
+                <textarea id="spec-task" rows="3"></textarea>
+              </div>
+              <div class="field">
+                <label>最终交付物（deliverable）</label>
+                <textarea id="spec-deliverable" rows="3"></textarea>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>输入数据路径（inputs）</label>
+                <div id="list-inputs"></div>
+                <button class="btn btn-sm" onclick="addListItem('inputs')">+ 添加输入</button>
+              </div>
+              <div class="field">
+                <label>运行时间预算（秒，wall_seconds）</label>
+                <input type="number" id="spec-wall" min="60" value="3600" />
+                <div class="hint">默认 3600 秒（1 小时）。超时后系统会自动停止并保留已有产物。</div>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>什么算证据（observable_evidence）</label>
+                <div id="list-observable_evidence"></div>
+                <button class="btn btn-sm" onclick="addListItem('observable_evidence')">+ 添加证据要求</button>
+              </div>
+              <div class="field">
+                <label>拒收/验收标准（acceptance_shape）</label>
+                <div id="list-acceptance_shape"></div>
+                <button class="btn btn-sm" onclick="addListItem('acceptance_shape')">+ 添加验收标准</button>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>不允许的取巧（cheating_patterns）</label>
+                <div id="list-cheating_patterns"></div>
+                <button class="btn btn-sm" onclick="addListItem('cheating_patterns')">+ 添加防作弊项</button>
+              </div>
+              <div class="field">
+                <label>典型失败模式（failure_modes）</label>
+                <div id="list-failure_modes"></div>
+                <button class="btn btn-sm" onclick="addListItem('failure_modes')">+ 添加失败模式</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>已声明的假设（assumptions）</label>
+              <div id="list-assumptions"></div>
+              <button class="btn btn-sm" onclick="addListItem('assumptions')">+ 添加假设</button>
+            </div>
+            <div class="field" id="resolutions-section"></div>
+          </div>
+
+          <div id="tab-role" style="display:none;">
+            <div class="grid-2">
+              <div class="field">
+                <label>该角色负责（owns）</label>
+                <textarea id="role-owns" rows="2"></textarea>
+              </div>
+              <div class="field">
+                <label>该角色禁止（cannot）</label>
+                <textarea id="role-cannot" rows="2"></textarea>
+              </div>
+            </div>
+            <div class="field">
+              <label>该角色在本任务中必须执行的可观察检查（domain_checks）</label>
+              <div id="role-checks-list"></div>
+              <button class="btn btn-sm" onclick="addRoleCheck()">+ 添加一条检查</button>
+            </div>
+            <div class="lock-box">
+              <div class="row">
+                <strong>🔒 系统锁死的不变量防线（只读）</strong>
+                <span class="badge badge-green">重新渲染时自动逐字注入并校验</span>
+              </div>
+              <pre id="role-invariant-md"></pre>
+            </div>
+            <details style="margin-top: 14px;">
+              <summary style="cursor:pointer; font-weight:600; font-size:13.5px; color:var(--muted);">查看渲染后的完整 SKILL.md 原文</summary>
+              <pre id="role-full-md" class="code-box"></pre>
+            </details>
+          </div>
+
+          <div id="tab-tools" style="display:none;">
+            <div id="tools-container"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: RUN & MONITOR ==================== -->
+    <section id="step-4" class="panel">
+      <div class="card">
+        <h2>第 4 步：一键运行与实时验收看板</h2>
+        <p class="subtitle">启动后，Manager、Engineer、Researcher 三个角色将按同步状态机自动推进，你可以在这里实时查看每轮进度、验收清单和最终交付产物。</p>
+        <div class="grid-3">
+          <div class="field">
+            <label>要运行的团队包</label>
+            <select id="run-pkg-selector"></select>
+          </div>
+          <div class="field">
+            <label>输入数据目录（/public，可选覆盖）</label>
+            <input type="text" id="run-public" placeholder="留空则沿用团队包配置" />
+          </div>
+          <div class="field">
+            <label>运行时间预算（秒）</label>
+            <input type="number" id="run-wall" value="3600" min="60" />
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="btn-start-run" onclick="startRun()">一键启动三角色协作</button>
+          <span id="run-state-badge" class="badge badge-gray">未启动</span>
+          <span id="run-meta" class="hint"></span>
+        </div>
+      </div>
+
+      <div id="run-dashboard" style="display:none;">
+        <div class="card">
+          <div class="row">
+            <h3>当前执行阶段</h3>
+            <span class="spacer"></span>
+            <span id="run-digest" class="hint"></span>
+          </div>
+          <div class="stages" id="run-stages"></div>
+          <div class="grid-3" id="run-roles" style="margin-top: 12px;"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>实时验收清单（requirement-checklist.md）</h3>
+            <pre id="run-checklist" class="code-box" style="max-height: 360px;">等待 Manager 提交验收清单...</pre>
+          </div>
+          <div class="card">
+            <h3>最终/候选交付产物</h3>
+            <div id="run-deliverables" class="hint">等待 Engineer 生成交付物...</div>
+            <pre id="run-file-preview" class="code-box" style="display:none; max-height: 320px;"></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>协作审计轨迹（最近记录）</h3>
+          <div id="run-history" style="font-size: 13px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let appInfo = {};
+    let currentAdapter = 'claude';
+    let ivTimer = null;
+    let runTimer = null;
+    let lastGeneratedPkg = '';
+    let currentReview = null;
+    let activeReviewTab = 'global';
+
+    const STAGES = [
+      ['work', '并行起步 work'],
+      ['self_test', '自检 self_test'],
+      ['review', '独立审查 review'],
+      ['repair', '定向修复 repair'],
+      ['retest', '复测 retest'],
+      ['manager_review', '主管终审'],
+      ['meeting', '同步会议 meeting']
+    ];
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      return data;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function goStep(n) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('step-' + n).classList.add('active');
+      document.querySelectorAll('.step-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.step) === n);
+      });
+      if (n === 3 || n === 4) refreshPackages();
+    }
+
+    // ==================== STEP 1: PROFILE ====================
+    function selectAdapter(name) {
+      currentAdapter = name;
+      document.getElementById('card-claude').classList.toggle('selected', name === 'claude');
+      document.getElementById('card-codex').classList.toggle('selected', name === 'codex');
+      document.getElementById('form-claude').style.display = name === 'claude' ? 'block' : 'none';
+      document.getElementById('form-codex').style.display = name === 'codex' ? 'block' : 'none';
+    }
+
+    async function loadProfileUI() {
+      const data = await api('/api/profile');
+      selectAdapter(data.adapter || 'claude');
+      const env = data.environment || {};
+      for (const name of ['claude', 'codex']) {
+        const badge = document.getElementById(`env-${name}-badge`);
+        const info = env[name] || {};
+        if (info.cli_found) {
+          badge.className = 'badge badge-green';
+          badge.textContent = '已检测到 CLI';
+        } else {
+          badge.className = 'badge badge-amber';
+          badge.textContent = '未检测到 CLI';
+        }
+      }
+      const c = data.claude || {};
+      document.getElementById('claude-base-url').value = c.base_url || '';
+      document.getElementById('claude-model').value = c.model || '';
+      document.getElementById('claude-perm').value = c.permission_mode || 'acceptEdits';
+      document.getElementById('claude-exe').value = c.executable || 'claude';
+      document.getElementById('claude-budget').value = c.max_budget_usd || '';
+      document.getElementById('claude-api-key').value = '';
+      document.getElementById('claude-key-hint').textContent = c.has_api_key
+        ? `已保存密钥 ${c.api_key_masked}（留空保持不变；输入新值则覆盖）`
+        : (env.claude?.env_has_api_key ? '当前系统环境变量已配置 ANTHROPIC_API_KEY' : '未配置单独密钥，将使用本机登录态');
+
+      const x = data.codex || {};
+      document.getElementById('codex-base-url').value = x.base_url || '';
+      document.getElementById('codex-model').value = x.model || 'gpt-5.4';
+      document.getElementById('codex-effort').value = x.reasoning_effort || 'medium';
+      document.getElementById('codex-exe').value = x.executable || 'codex';
+      document.getElementById('codex-api-key').value = '';
+      document.getElementById('codex-key-hint').textContent = x.has_api_key
+        ? `已保存密钥 ${x.api_key_masked}（留空保持不变；输入新值则覆盖）`
+        : (env.codex?.env_has_api_key ? '当前系统环境变量已配置 OPENAI_API_KEY' : '未配置单独密钥，将使用本机登录态');
+    }
+
+    function collectProfileForm() {
+      const cKey = document.getElementById('claude-api-key').value.trim();
+      const xKey = document.getElementById('codex-api-key').value.trim();
+      return {
+        adapter: currentAdapter,
+        claude: {
+          api_key: cKey || '__KEEP__',
+          base_url: document.getElementById('claude-base-url').value.trim(),
+          model: document.getElementById('claude-model').value.trim(),
+          permission_mode: document.getElementById('claude-perm').value,
+          executable: document.getElementById('claude-exe').value.trim() || 'claude',
+          max_budget_usd: document.getElementById('claude-budget').value.trim(),
+        },
+        codex: {
+          api_key: xKey || '__KEEP__',
+          base_url: document.getElementById('codex-base-url').value.trim(),
+          model: document.getElementById('codex-model').value.trim() || 'gpt-5.4',
+          reasoning_effort: document.getElementById('codex-effort').value,
+          executable: document.getElementById('codex-exe').value.trim() || 'codex',
+        },
+      };
+    }
+
+    async function saveProfileUI() {
+      try {
+        await api('/api/profile', { method: 'POST', body: JSON.stringify(collectProfileForm()) });
+        await loadProfileUI();
+        toast('配置已安全保存到本地');
+      } catch (e) { toast('保存失败: ' + e.message); }
+    }
+
+    async function testConnectionUI() {
+      const btn = document.getElementById('btn-test-conn');
+      const box = document.getElementById('conn-result');
+      btn.disabled = true;
+      box.innerHTML = '<div class="alert alert-info">正在检测本地 CLI 并向模型发送连通性探测，请稍候...</div>';
+      try {
+        const res = await api('/api/profile/test', {
+          method: 'POST',
+          body: JSON.stringify({ ...collectProfileForm(), live_probe: true }),
+        });
+        const cls = res.ok ? 'alert-success' : 'alert-error';
+        const items = (res.steps || []).map(s =>
+          `<div style="margin-top:4px;">${s.ok ? '✅' : '❌'} <strong>${escapeHtml(s.name)}</strong>：${escapeHtml(s.detail)}</div>`
+        ).join('');
+        box.innerHTML = `<div class="alert ${cls}"><strong>${escapeHtml(res.summary)}</strong>${items}</div>`;
+        await loadProfileUI();
+      } catch (e) {
+        box.innerHTML = `<div class="alert alert-error">检测失败：${escapeHtml(e.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ==================== STEP 2: INTERVIEW ====================
+    async function refreshInputFiles() {
+      const dir = document.getElementById('iv-public').value.trim();
+      const box = document.getElementById('iv-file-list');
+      try {
+        const res = await api('/api/inputs/list?dir=' + encodeURIComponent(dir));
+        if (!res.files.length) {
+          box.innerHTML = '<span class="hint">当前目录为空，可点击「上传数据文件」上传 CSV / JSON / 文档。</span>';
+        } else {
+          box.innerHTML = res.files.map(f =>
+            `<span class="file-chip">📄 ${escapeHtml(f.name)} (${f.size} B)</span>`
+          ).join('');
+        }
+      } catch (e) {
+        box.innerHTML = `<span class="hint">读取目录失败：${escapeHtml(e.message)}</span>`;
+      }
+    }
+
+    async function uploadInputFiles(files) {
+      const dir = document.getElementById('iv-public').value.trim();
+      for (const file of files) {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        await api('/api/inputs/upload', {
+          method: 'POST',
+          body: JSON.stringify({ dir, filename: file.name, content_base64: btoa(binary) }),
+        });
+      }
+      toast(`已上传 ${files.length} 个文件到输入目录`);
+      await refreshInputFiles();
+    }
+
+    function fillLiveExample() {
+      document.getElementById('iv-preset').value = 'live-analytics';
+      document.getElementById('iv-pkg-name').value = 'live-conversion-demo';
+      document.getElementById('iv-goal').value =
+        '我想做直播间用户转化分析，交付一份带 SQL 的分析报告（report.md + metrics.json）和可无缓存重跑的脚本。\n' +
+        '要求每个数字都能追溯到一条 SQL 和数据快照 sha256；分群必须互斥且求和等于总量；转化窗口为曝光后 24 小时；分母排除机器人账号。\n' +
+        '重点防硬编码期望值、只报有利分群和幸存者偏差；不做实验设计和长期留存。';
+    }
+
+    async function startInterview() {
+      try {
+        const payload = {
+          preset: document.getElementById('iv-preset').value,
+          package_name: document.getElementById('iv-pkg-name').value.trim(),
+          public: document.getElementById('iv-public').value.trim(),
+          initial_goal: document.getElementById('iv-goal').value.trim(),
+        };
+        document.getElementById('btn-start-iv').disabled = true;
+        await api('/api/interview/start', { method: 'POST', body: JSON.stringify(payload) });
+        document.getElementById('iv-chat-card').style.display = 'block';
+        pollInterview();
+      } catch (e) {
+        toast('启动访谈失败: ' + e.message);
+        document.getElementById('btn-start-iv').disabled = false;
+      }
+    }
+
+    async function stopInterview() {
+      await api('/api/interview/stop', { method: 'POST', body: '{}' });
+      toast('已发送中止指令');
+      pollInterview();
+    }
+
+    function renderProgress(items) {
+      const box = document.getElementById('iv-progress');
+      box.innerHTML = (items || []).map(it =>
+        `<div class="dim-item"><span>${escapeHtml(it.label)}</span><span>${it.done ? '✅ 已明确' : '⏳ 待确认'}</span></div>`
+      ).join('');
+    }
+
+    let lastWaitSignature = '';
+    function renderInterviewSnapshot(snap) {
+      renderProgress(snap.progress);
+      if (!snap.active) return;
+      document.getElementById('iv-chat-card').style.display = 'block';
+      document.getElementById('iv-turn-info').textContent = `第 ${snap.turn}/${snap.max_turns} 轮`;
+
+      const badge = document.getElementById('iv-state-badge');
+      const stateMap = {
+        thinking: ['PM 思考中...', 'badge-blue'],
+        waiting_answers: ['等待你的回答', 'badge-amber'],
+        waiting_open: ['待确认未决项', 'badge-amber'],
+        ready: ['规格已就绪', 'badge-green'],
+        blocked: ['已阻塞', 'badge-red'],
+        aborted: ['已中止', 'badge-gray'],
+        error: ['出错', 'badge-red'],
+      };
+      const [label, cls] = stateMap[snap.state] || [snap.state, 'badge-gray'];
+      badge.className = 'badge ' + cls;
+      badge.textContent = label;
+
+      const msgBox = document.getElementById('iv-messages');
+      msgBox.innerHTML = (snap.messages || []).map(m => {
+        const cls = m.role === 'user' ? 'msg-user' : (m.role === 'pm' ? 'msg-pm' : 'msg-system');
+        const who = m.role === 'user' ? '你' : (m.role === 'pm' ? `产品经理（第 ${m.turn || '-'} 轮）` : '系统');
+        const qHtml = (m.questions && m.questions.length)
+          ? '<ol style="margin:8px 0 0; padding-left:18px;">' + m.questions.map(q => `<li>${escapeHtml(q)}</li>`).join('') + '</ol>'
+          : '';
+        return `<div class="msg ${cls}"><div class="msg-meta">${who}</div>${escapeHtml(m.text)}${qHtml}</div>`;
+      }).join('');
+      msgBox.scrollTop = msgBox.scrollHeight;
+
+      document.getElementById('iv-thinking').style.display = snap.state === 'thinking' ? 'block' : 'none';
+      const ansArea = document.getElementById('iv-answer-area');
+      const readyBanner = document.getElementById('iv-ready-banner');
+
+      if (snap.state === 'waiting_answers' || snap.state === 'waiting_open') {
+        const sig = snap.state + '|' + JSON.stringify(snap.pending_questions);
+        if (sig !== lastWaitSignature) {
+          lastWaitSignature = sig;
+          const isOpen = snap.state === 'waiting_open';
+          ansArea.innerHTML = (snap.pending_questions || []).map((q, idx) => `
+            <div class="question-box">
+              <div class="row" style="margin-bottom:6px;">
+                <strong>问题 ${idx + 1}</strong>
+                <span class="spacer"></span>
+                ${isOpen ? `<button class="btn btn-sm" onclick="document.getElementById('ans-${idx}').value='默认'">接受默认值</button>` : ''}
+              </div>
+              <div style="font-size:13.5px; margin-bottom:8px;">${escapeHtml(q)}</div>
+              <textarea id="ans-${idx}" rows="2" placeholder="${isOpen ? '输入你的决定，或点右上角「接受默认值」' : '输入你的回答（不确定可写“默认”）'}"></textarea>
+            </div>
+          `).join('') + `
+            <div class="row">
+              <button class="btn btn-primary" onclick="submitInterviewAnswers(${snap.pending_questions.length})">发送回答给 PM</button>
+              ${isOpen ? `<button class="btn" onclick="acceptAllDefaults(${snap.pending_questions.length})">全部接受默认值</button>` : ''}
+            </div>`;
+        }
+        ansArea.style.display = 'block';
+      } else {
+        ansArea.style.display = 'none';
+        lastWaitSignature = '';
+      }
+
+      if (snap.state === 'ready' && snap.outcome && snap.outcome.package) {
+        lastGeneratedPkg = snap.outcome.package;
+        readyBanner.style.display = 'block';
+        document.getElementById('btn-start-iv').disabled = false;
+      } else {
+        readyBanner.style.display = 'none';
+        if (['blocked', 'aborted', 'error', 'exhausted'].includes(snap.state)) {
+          document.getElementById('btn-start-iv').disabled = false;
+        }
+      }
+    }
+
+    async function submitInterviewAnswers(count) {
+      const answers = [];
+      for (let i = 0; i < count; i++) {
+        answers.push(document.getElementById('ans-' + i).value.trim() || '默认');
+      }
+      await api('/api/interview/answer', { method: 'POST', body: JSON.stringify({ answers }) });
+      document.getElementById('iv-answer-area').style.display = 'none';
+      lastWaitSignature = '';
+      pollInterview();
+    }
+
+    function acceptAllDefaults(count) {
+      for (let i = 0; i < count; i++) document.getElementById('ans-' + i).value = '默认';
+      submitInterviewAnswers(count);
+    }
+
+    async function pollInterview() {
+      clearTimeout(ivTimer);
+      try {
+        const snap = await api('/api/interview/status');
+        renderInterviewSnapshot(snap);
+        if (snap.active && ['thinking', 'waiting_answers', 'waiting_open'].includes(snap.state)) {
+          ivTimer = setTimeout(pollInterview, 1500);
+        }
+      } catch (e) { /* ignore transient */ }
+    }
+
+    async function openGeneratedPackage() {
+      goStep(3);
+      await refreshPackages();
+      if (lastGeneratedPkg) {
+        document.getElementById('pkg-selector').value = lastGeneratedPkg;
+        await loadSelectedPackage();
+      }
+    }
+
+    // ==================== STEP 3: SKILL REVIEW ====================
+    async function refreshPackages() {
+      const res = await api('/api/packages');
+      const list = res.packages || [];
+      for (const selId of ['pkg-selector', 'run-pkg-selector']) {
+        const sel = document.getElementById(selId);
+        const prev = sel.value;
+        sel.innerHTML = list.length
+          ? list.map(p => `<option value="${escapeHtml(p.path)}">${escapeHtml(p.name)} ${p.has_tools ? '(含工具)' : ''}</option>`).join('')
+          : '<option value="">（暂无团队包）</option>';
+        if (lastGeneratedPkg && list.some(p => p.path === lastGeneratedPkg)) {
+          sel.value = lastGeneratedPkg;
+        } else if (prev && list.some(p => p.path === prev)) {
+          sel.value = prev;
+        }
+      }
+      if (list.length && !currentReview) {
+        await loadSelectedPackage();
+      }
+    }
+
+    async function loadSelectedPackage() {
+      const path = document.getElementById('pkg-selector').value;
+      if (!path) {
+        document.getElementById('review-empty').style.display = 'block';
+        document.getElementById('review-body').style.display = 'none';
+        return;
+      }
+      try {
+        currentReview = await api('/api/package/load', { method: 'POST', body: JSON.stringify({ path }) });
+        document.getElementById('review-empty').style.display = 'none';
+        document.getElementById('review-body').style.display = 'block';
+        renderReviewUI();
+      } catch (e) { toast('加载团队包失败: ' + e.message); }
+    }
+
+    function renderEditableList(key) {
+      const arr = currentReview.spec[key] || [];
+      const box = document.getElementById('list-' + key);
+      box.innerHTML = arr.map((val, idx) => `
+        <div class="list-item">
+          <input type="text" value="${escapeHtml(val)}" onchange="currentReview.spec['${key}'][${idx}]=this.value" />
+          <button class="btn btn-sm btn-danger" onclick="removeListItem('${key}', ${idx})">删</button>
+        </div>
+      `).join('');
+    }
+
+    function addListItem(key) {
+      currentReview.spec[key] = currentReview.spec[key] || [];
+      currentReview.spec[key].push('');
+      renderEditableList(key);
+    }
+
+    function removeListItem(key, idx) {
+      currentReview.spec[key].splice(idx, 1);
+      renderEditableList(key);
+    }
+
+    function renderReviewUI() {
+      const r = currentReview;
+      document.getElementById('rev-pkg-name').textContent = r.name;
+      document.getElementById('rev-preset-badge').textContent = '预设: ' + r.preset;
+      const invBadge = document.getElementById('rev-inv-badge');
+      if (r.invariants_ok) {
+        invBadge.className = 'badge badge-green';
+        invBadge.textContent = '✅ 不变量防线完整';
+        document.getElementById('rev-inv-errors').innerHTML = '';
+      } else {
+        invBadge.className = 'badge badge-red';
+        invBadge.textContent = '❌ 不变量异常';
+        document.getElementById('rev-inv-errors').innerHTML =
+          `<div class="alert alert-error">${r.invariant_problems.map(escapeHtml).join('<br/>')}</div>`;
+      }
+
+      document.getElementById('spec-task').value = r.spec.task || '';
+      document.getElementById('spec-deliverable').value = r.spec.deliverable || '';
+      document.getElementById('spec-wall').value = r.spec.wall_seconds || 3600;
+      for (const k of ['inputs', 'observable_evidence', 'acceptance_shape', 'cheating_patterns', 'failure_modes', 'assumptions']) {
+        renderEditableList(k);
+      }
+
+      const resSec = document.getElementById('resolutions-section');
+      const resolutions = r.spec.resolutions || [];
+      if (resolutions.length) {
+        resSec.innerHTML = '<label>已拍板口径记录（resolutions）</label>' + resolutions.map(item =>
+          `<div class="dim-item"><span><strong>${escapeHtml(item.question)}</strong> → ${escapeHtml(item.answer)}</span><span class="badge badge-blue">${escapeHtml(item.status)}</span></div>`
+        ).join('');
+      } else {
+        resSec.innerHTML = '';
+      }
+
+      // Tools tab
+      const toolsBox = document.getElementById('tools-container');
+      if (!r.tools.length) {
+        toolsBox.innerHTML = '<p class="subtitle">当前为通用模板（generic-team），未挂载领域专用检查脚本。</p>';
+      } else {
+        toolsBox.innerHTML = r.tools.map(t =>
+          `<div class="dim-item"><strong>/tools/${escapeHtml(t.name)}</strong><span class="hint">${escapeHtml(t.summary)}</span></div>`
+        ).join('');
+      }
+
+      switchReviewTab(activeReviewTab);
+    }
+
+    function syncActiveTabIntoSpec() {
+      if (!currentReview) return;
+      currentReview.spec.task = document.getElementById('spec-task').value.trim();
+      currentReview.spec.deliverable = document.getElementById('spec-deliverable').value.trim();
+      currentReview.spec.wall_seconds = Number(document.getElementById('spec-wall').value) || 3600;
+      if (['manager', 'engineer', 'researcher'].includes(activeReviewTab)) {
+        const rs = currentReview.spec.roles[activeReviewTab];
+        rs.owns = document.getElementById('role-owns').value.trim();
+        rs.cannot = document.getElementById('role-cannot').value.trim();
+      }
+    }
+
+    function renderRoleChecks(role) {
+      const checks = currentReview.spec.roles[role].domain_checks || [];
+      document.getElementById('role-checks-list').innerHTML = checks.map((c, idx) => `
+        <div class="list-item">
+          <input type="text" value="${escapeHtml(c)}" onchange="currentReview.spec.roles['${role}'].domain_checks[${idx}]=this.value" />
+          <button class="btn btn-sm btn-danger" onclick="removeRoleCheck('${role}', ${idx})">删</button>
+        </div>
+      `).join('');
+    }
+
+    function addRoleCheck() {
+      currentReview.spec.roles[activeReviewTab].domain_checks.push('');
+      renderRoleChecks(activeReviewTab);
+    }
+
+    function removeRoleCheck(role, idx) {
+      currentReview.spec.roles[role].domain_checks.splice(idx, 1);
+      renderRoleChecks(role);
+    }
+
+    function switchReviewTab(tab) {
+      if (currentReview && activeReviewTab !== tab) syncActiveTabIntoSpec();
+      activeReviewTab = tab;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+      document.getElementById('tab-global').style.display = tab === 'global' ? 'block' : 'none';
+      document.getElementById('tab-tools').style.display = tab === 'tools' ? 'block' : 'none';
+      const isRole = ['manager', 'engineer', 'researcher'].includes(tab);
+      document.getElementById('tab-role').style.display = isRole ? 'block' : 'none';
+      if (isRole && currentReview) {
+        const rs = currentReview.spec.roles[tab];
+        document.getElementById('role-owns').value = rs.owns || '';
+        document.getElementById('role-cannot').value = rs.cannot || '';
+        renderRoleChecks(tab);
+        const detail = currentReview.roles_detail[tab] || {};
+        document.getElementById('role-invariant-md').textContent = detail.invariant_md || '（未找到不变量区块）';
+        document.getElementById('role-full-md').textContent = detail.full_md || '';
+      }
+    }
+
+    async function savePackageReview() {
+      syncActiveTabIntoSpec();
+      // Filter blank strings before validation
+      for (const k of ['inputs', 'observable_evidence', 'acceptance_shape', 'cheating_patterns', 'failure_modes', 'assumptions']) {
+        currentReview.spec[k] = (currentReview.spec[k] || []).map(s => s.trim()).filter(Boolean);
+      }
+      for (const r of ['manager', 'engineer', 'researcher']) {
+        currentReview.spec.roles[r].domain_checks = (currentReview.spec.roles[r].domain_checks || []).map(s => s.trim()).filter(Boolean);
+      }
+      try {
+        currentReview = await api('/api/package/save', {
+          method: 'POST',
+          body: JSON.stringify({ path: currentReview.path, spec: currentReview.spec }),
+        });
+        renderReviewUI();
+        toast('已保存并重新渲染三份 SKILL.md，不变量校验通过！');
+      } catch (e) {
+        toast('保存失败: ' + e.message);
+      }
+    }
+
+    function goRunWithPackage() {
+      if (currentReview) lastGeneratedPkg = currentReview.path;
+      goStep(4);
+    }
+
+    // ==================== STEP 4: RUN & MONITOR ====================
+    async function startRun() {
+      const path = document.getElementById('run-pkg-selector').value;
+      if (!path) { toast('请先选择一个团队包'); return; }
+      try {
+        document.getElementById('btn-start-run').disabled = true;
+        await api('/api/run/start', {
+          method: 'POST',
+          body: JSON.stringify({
+            path,
+            public: document.getElementById('run-public').value.trim() || null,
+            wall_seconds: Number(document.getElementById('run-wall').value) || 3600,
+            use_ui_profile: true,
+          }),
+        });
+        document.getElementById('run-dashboard').style.display = 'block';
+        pollRun();
+      } catch (e) {
+        toast('启动失败: ' + e.message);
+        document.getElementById('btn-start-run').disabled = false;
+      }
+    }
+
+    function renderRunSnapshot(snap) {
+      if (!snap.active) return;
+      document.getElementById('run-dashboard').style.display = 'block';
+      const badge = document.getElementById('run-state-badge');
+      const map = {
+        starting: ['启动中', 'badge-blue'],
+        running: ['运行中', 'badge-blue'],
+        passed: ['验收通过', 'badge-green'],
+        failed: ['未通过/失败', 'badge-red'],
+        error: ['运行异常', 'badge-red'],
+      };
+      const [lbl, cls] = map[snap.state] || [snap.state, 'badge-gray'];
+      badge.className = 'badge ' + cls;
+      badge.textContent = lbl;
+      document.getElementById('run-meta').textContent =
+        `第 ${snap.round || 0} 轮 · 已耗时 ${snap.elapsed_seconds}s / ${snap.wall_seconds}s · 目录: ${snap.root}`;
+      document.getElementById('run-digest').textContent = snap.candidate_digest
+        ? `当前冻结候选 digest: ${snap.candidate_digest.slice(0, 12)}`
+        : '尚无冻结候选';
+
+      document.getElementById('run-stages').innerHTML = STAGES.map(([id, text]) =>
+        `<span class="stage-pill ${snap.stage === id ? 'current' : ''}">${text}</span>`
+      ).join('');
+
+      const roles = ['manager', 'engineer', 'researcher'];
+      document.getElementById('run-roles').innerHTML = roles.map(r => {
+        const info = (snap.latest || {})[r] || {};
+        return `<div class="question-box">
+          <div class="row"><strong>${r.toUpperCase()}</strong><span class="spacer"></span><span class="badge badge-gray">${escapeHtml(info.phase || '待命')}</span></div>
+          <div class="hint" style="margin-top:6px;">${escapeHtml(info.summary || '等待执行...')}</div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('run-checklist').textContent = snap.checklist || '等待 Manager 提交验收清单...';
+
+      const delBox = document.getElementById('run-deliverables');
+      if (!snap.deliverables || !snap.deliverables.length) {
+        delBox.innerHTML = '<span class="hint">等待 Engineer 生成交付物...</span>';
+      } else {
+        delBox.innerHTML = snap.deliverables.map(f =>
+          `<div class="dim-item"><span>📄 ${escapeHtml(f.name)} (${f.size} B)</span><button class="btn btn-sm" onclick="previewRunFile('${escapeHtml(f.rel_path)}')">预览</button></div>`
+        ).join('');
+      }
+
+      const histBox = document.getElementById('run-history');
+      if (snap.error) {
+        histBox.innerHTML = `<div class="alert alert-error">${escapeHtml(snap.error)}</div>`;
+      } else if (!snap.history || !snap.history.length) {
+        histBox.innerHTML = '<span class="hint">暂无阶段记录...</span>';
+      } else {
+        histBox.innerHTML = snap.history.slice().reverse().map(h =>
+          `<div class="dim-item"><span><strong>[${escapeHtml(h.role)} / ${escapeHtml(h.phase)}]</strong> ${escapeHtml(h.result?.summary || '')}</span><span class="badge badge-gray">${escapeHtml(h.result?.status || '')}</span></div>`
+        ).join('');
+      }
+
+      if (['passed', 'failed', 'error'].includes(snap.state)) {
+        document.getElementById('btn-start-run').disabled = false;
+      }
+    }
+
+    async function previewRunFile(relPath) {
+      try {
+        const res = await api('/api/run/file', { method: 'POST', body: JSON.stringify({ rel_path: relPath }) });
+        const pre = document.getElementById('run-file-preview');
+        pre.textContent = res.content;
+        pre.style.display = 'block';
+      } catch (e) { toast('预览失败: ' + e.message); }
+    }
+
+    async function pollRun() {
+      clearTimeout(runTimer);
+      try {
+        const snap = await api('/api/run/status');
+        renderRunSnapshot(snap);
+        if (snap.active && ['starting', 'running'].includes(snap.state)) {
+          runTimer = setTimeout(pollRun, 2000);
+        }
+      } catch (e) { /* ignore transient */ }
+    }
+
+    // ==================== BOOT ====================
+    async function boot() {
+      appInfo = await api('/api/info');
+      document.getElementById('iv-public').value = appInfo.default_public || '';
+      document.getElementById('iv-preset').innerHTML = (appInfo.presets || []).map(p =>
+        `<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`
+      ).join('');
+      if ((appInfo.presets || []).some(p => p.id === 'live-analytics')) {
+        document.getElementById('iv-preset').value = 'live-analytics';
+      }
+      await loadProfileUI();
+      await refreshInputFiles();
+      await pollInterview();
+      await pollRun();
+    }
+    boot();
+  </script>
+</body>
+</html>
