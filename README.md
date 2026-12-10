@@ -13,20 +13,20 @@
 
 ## 快速开始
 
-### 1. 安装（Python >= 3.10）
+### 1. 使用 `uv` 创建虚拟环境并安装依赖（Python >= 3.10）
 
 ```bash
-pip install -e .
+uv sync
 ```
 
-唯一运行时依赖为 `pydantic>=2.7,<3`，无前端构建步骤。
+唯一运行时依赖为 `pydantic>=2.7,<3`，无前端构建步骤，`uv sync` 会自动在当前目录创建并维护 `.venv` 虚拟环境。
 
 ### 2. 启动可视化工作台（推荐）
 
 ```bash
-maw-ui
+uv run maw-ui
 # 或指定端口：
-maw-ui --port 8765
+uv run maw-ui --port 8765
 ```
 
 浏览器打开 `http://127.0.0.1:8765`，按顶部 4 步引导完成：
@@ -39,10 +39,10 @@ maw-ui --port 8765
 
 ```bash
 # 1. 启动终端 PM 需求访谈并生成团队包
-maw-intake ./interview.json --package ./my-team --preset live-analytics
+uv run maw-intake ./interview.json --package ./my-team --preset live-analytics
 
 # 2. 启动三角色无人值守执行
-maw ./my-team/config.json
+uv run maw ./my-team/config.json
 ```
 
 ---
@@ -64,5 +64,5 @@ tests/                # 完整单元测试与端到端集成测试
 ## 运行测试
 
 ```bash
-for f in tests/test_*.py; do PYTHONPATH=src python "$f" || exit 1; done
+for f in tests/test_*.py; do uv run python "$f" || exit 1; done
 ```
